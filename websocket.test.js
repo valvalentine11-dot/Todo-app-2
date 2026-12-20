@@ -24,7 +24,7 @@ beforeEach(() => {
 });
 afterEach(async () => {
   sockets.splice(0).forEach(({ ws }) => ws.terminate());
-  await sleep(50); // let the server notice the closes
+  await sleep(50); 
   jest.restoreAllMocks();
   await clearDB();
 });
@@ -133,15 +133,15 @@ describe('WebSocket notifications', () => {
     const sendToUser = jest.spyOn(notifier, 'sendToUser');
     await createTask(u.user, { title: 'Missed it', dueDate: new Date(Date.now() - HOUR) });
     await taskService.sweepOverdue();
-    expect(sendToUser.mock.results[0].value).toBe(0); // nobody connected, nothing delivered
+    expect(sendToUser.mock.results[0].value).toBe(0); 
 
-    // Reconnecting replays nothing...
+    
     const second = await connect(asUser(u));
     expect(await waitFor(() => events(second.inbox, 'connected').length)).toBeTruthy();
     await sleep(200);
     expect(second.inbox.filter((m) => m.type !== 'connected')).toEqual([]);
 
-    // ...but the page shows the right state.
+    
     const page = await request(app).get('/tasks').set('Cookie', u.cookie);
     expect(page.text).toContain('Missed it');
     expect(page.text).toContain('badge overdue');
