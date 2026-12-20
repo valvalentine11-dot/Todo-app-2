@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const cookie = require('cookie');
 
 const COOKIE_NAME = 'token';
-const TOKEN_TTL_SECONDS = 60 * 60 * 24; // 1 day
+const TOKEN_TTL_SECONDS = 60 * 60 * 24; 
 
 function secret() {
   const s = process.env.JWT_SECRET || process.env.SESSION_SECRET;
@@ -19,7 +19,7 @@ function signToken(user) {
   });
 }
 
-// Returns { id, username, exp } or throws if the token is invalid/expired.
+
 function verifyToken(token) {
   const payload = jwt.verify(token, secret());
   return { id: payload.sub, username: payload.username, exp: payload.exp };
@@ -38,8 +38,7 @@ function clearAuthCookie(res) {
   res.clearCookie(COOKIE_NAME);
 }
 
-// Works for Express requests and raw http upgrade requests alike.
-// Order: Authorization: Bearer <jwt>, then the auth cookie, then ?token=<jwt>.
+
 function tokenFromRequest(req, searchParams) {
   const auth = req.headers.authorization || '';
   if (auth.startsWith('Bearer ')) return auth.slice(7).trim();
