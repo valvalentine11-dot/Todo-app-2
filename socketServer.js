@@ -11,9 +11,7 @@ function reject(socket, status, text) {
   socket.destroy();
 }
 
-// Attaches an authenticated WebSocket endpoint at /ws to an http.Server.
-// The handshake must carry the same JWT used by the HTTP API: the auth cookie
-// (sent automatically by browsers), an Authorization: Bearer header, or ?token=.
+
 function attachWebSocket(server) {
   const wss = new WebSocketServer({ noServer: true });
 
@@ -21,7 +19,7 @@ function attachWebSocket(server) {
     const url = new URL(req.url, 'http://localhost');
     if (url.pathname !== WS_PATH) return socket.destroy();
 
-    // Block cross-site WebSocket hijacking: a browser Origin must match our host.
+
     const origin = req.headers.origin;
     if (origin) {
       let originHost;
@@ -62,7 +60,6 @@ function attachWebSocket(server) {
       ws.isAlive = true;
     });
 
-    // A socket must not outlive the JWT that authenticated it.
     const ms = Math.min(Math.max(exp * 1000 - Date.now(), 0), MAX_TIMEOUT);
     const expiryTimer = setTimeout(() => ws.close(4401, 'Token expired'), ms);
 
@@ -76,7 +73,6 @@ function attachWebSocket(server) {
     ws.send(JSON.stringify({ type: 'connected' }));
   });
 
-  // Drop dead connections so they stop counting as "connected".
   const heartbeat = setInterval(() => {
     wss.clients.forEach((ws) => {
       if (!ws.isAlive) return ws.terminate();
