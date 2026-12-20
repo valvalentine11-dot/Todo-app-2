@@ -1,0 +1,35 @@
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background: #f5f6fa;
+    color: #222;
+    margin: 0;
+    padding: 0;
+  }
+  .container { max-width: 640px; margin: 40px auto; padding: 0 20px; }
+  .card { background: #fff; border-radius: 8px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  h1 { font-size: 1.4rem; margin-top: 0; }
+  input, textarea, select {
+    width: 100%; padding: 10px; margin: 6px 0 14px; border: 1px solid #ccc;
+    border-radius: 6px; font-size: 1rem;
+  }
+  button, .btn {
+    background: #4a63e7; color: #fff; border: none; padding: 10px 16px;
+    border-radius: 6px; cursor: pointer; font-size: 0.95rem; text-decoration: none;
+    display: inline-block;
+  }
+  button.secondary, .btn.secondary { background: #888; }
+  button.danger, .btn.danger { background: #e74c3c; }
+  .error { background: #fdecea; color: #b3261e; padding: 10px; border-radius: 6px; margin-bottom: 14px; }
+  .task { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #eee; }
+  .task:last-child { border-bottom: none; }
+  .task.completed .title { text-decoration: line-through; color: #999; }
+  .task .actions form { display: inline; margin-left: 6px; }
+  .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .filters a { margin-right: 10px; color: #4a63e7; text-decoration: none; }
+  .filters a.active { font-weight: bold; text-decoration: underline; }
+  .muted { color: #888; font-size: 0.9rem; }
+</style>

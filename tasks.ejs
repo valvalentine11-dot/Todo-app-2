@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>My Tasks - Todo App</title>
+  <%- include('partials/head') %>
+  <style>
+    .badge { display: inline-block; font-size: 0.72rem; padding: 2px 8px; border-radius: 10px; margin-left: 6px; text-transform: uppercase; letter-spacing: 0.03em; text-decoration: none !important; }
+    .badge.pending { background: #e8eefc; color: #2c4bd6; }
+    .badge.overdue { background: #fdecea; color: #b3261e; }
+    .badge.completed { background: #e6f4ea; color: #1e7e34; }
+    .task.overdue .due { color: #b3261e; font-weight: 600; }
+    .conn { font-size: 0.8rem; margin-right: 10px; }
+    .conn.on { color: #1e7e34; }
+    .conn.off { color: #888; }
+    #toasts { position: fixed; top: 16px; right: 16px; z-index: 20; display: flex; flex-direction: column; gap: 8px; max-width: 320px; }
+    .toast { background: #222; color: #fff; padding: 12px 14px; border-radius: 8px; font-size: 0.9rem; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+    .toast.warn { background: #b3261e; }
+    .toast.ok { background: #1e7e34; }
+    .toast.error { background: #7a1a14; }
+  </style>
+</head>
+<body>
+  <div id="toasts" aria-live="polite"></div>
+  <div class="container">
+    <div class="topbar">
+      <h1>Hi, <%= username %></h1>
+      <div>
+        <span id="conn" class="conn off">&#9679; offline</span>
+        <form method="POST" action="/logout" style="display:inline">
+          <button type="submit" class="secondary">Log out</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <% if (error) { %>
+        <div class="error"><%= error %></div>
+      <% } %>
+
+      <form method="POST" action="/tasks" id="create-form">
+        <label>New task</label>
+        <input type="text" name="title" placeholder="Task title" required maxlength="200" />
+        <textarea name="description" placeholder="Description (optional)" rows="2"></textarea>
+        <label>Due date</label>
+        <input type="datetime-local" id="dueLocal" required />
+        <input type="hidden" name="dueDate" id="dueDate" />
+        <button type="submit">Add task</button>
+      </form>
+    </div>
+
+    <div class="card" style="margin-top:20px;">
+      <div class="filters">
+        <a href="/tasks" class="<%= currentFilter === 'all' ? 'active' : '' %>">All</a>
+        <a href="/tasks?status=pending" class="<%= currentFilter === 'pending' ? 'active' : '' %>">Pending</a>
+        <a href="/tasks?status=overdue" class="<%= currentFilter === 'overdue' ? 'active' : '' %>">Overdue</a>
+        <a href="/tasks?status=completed" class="<%= currentFilter === 'completed' ? 'active' : '' %>">Completed</a>
+      </div>
+
+      <div id="task-list">
+        <% if (tasks.length === 0) { %>
+          <p class="muted">No tasks here yet.</p>
+        <% } %>
+
+        <% tasks.forEach(function(task) { %>
+          <div class="task <%= task.status %>" data-id="<%= task._id %>">
+            <div>
+              <div class="title"><%= task.title %><span class="badge <%= task.status %>"><%= task.status %></span></div>
+              <% if (task.description) { %>
+                <div class="muted"><%= task.description %></div>
+              <% } %>
+              <% if (task.dueDate) { %>
+                <div class="muted">Due: <time class="due" datetime="<%= task.dueDate.toISOString() %>"><%= task.dueDate.toISOString() %></time></div>
+              <% } %>
+            </div>
+            <div class="actions">
+              <% if (task.status === 'completed') { %>
+                <form method="POST" action="/tasks/<%= task._id %>/status?_method=PUT" data-ajax>
+                  <input type="hidden" name="status" value="pending" />
+                  <button type="submit" class="secondary">Reopen</button>
+                </form>
+              <% } else { %>
+                <form method="POST" action="/tasks/<%= task._id %>/status?_method=PUT" data-ajax>
+                  <input type="hidden" name="status" value="completed" />
+                  <button type="submit">Complete</button>
+                </form>
+              <% } %>
+              <form method="POST" action="/tasks/<%= task._id %>?_method=DELETE" data-ajax data-confirm="Delete this task?">
+                <button type="submit" class="danger">Delete</button>
+              </form>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var toasts = document.getElementById('toasts');
+      var connEl = document.getElementById('conn');
+
+      // Due dates are stored as UTC ISO strings; show them in the viewer's timezone.
+      function formatDates() {
+        document.querySelectorAll('time.due').forEach(function (el) {
+          var d = new Date(el.getAttribute('datetime'));
+          if (!isNaN(d)) el.textContent = d.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+        });
+      }
+      formatDates();
+
+      // Don't allow picking a past due date.
+      var dueLocal = document.getElementById('dueLocal');
+      var now = new Date();
+      now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+      dueLocal.min = now.toISOString().slice(0, 16);
+
+      function toast(text, kind) {
+        var el = document.createElement('div');
+        el.className = 'toast ' + (kind || '');
+        el.textContent = text;
+        toasts.appendChild(el);
+        setTimeout(function () { el.remove(); }, 6000);
+      }
+
+      // Re-render the list from the server (single source of truth for task state).
+      var refreshing = false;
+      function refreshList() {
+        if (refreshing) return Promise.resolve();
+        refreshing = true;
+        return fetch(location.pathname + location.search, { credentials: 'same-origin', headers: { Accept: 'text/html' } })
+          .then(function (res) {
+            if (res.redirected && res.url.indexOf('/login') !== -1) { location.href = '/login'; return null; }
+            return res.text();
+          })
+          .then(function (html) {
+            if (!html) return;
+            var doc = new DOMParser().parseFromString(html, 'text/html');
+            var fresh = doc.getElementById('task-list');
+            if (fresh) {
+              document.getElementById('task-list').innerHTML = fresh.innerHTML;
+              formatDates();
+            }
+          })
+          .catch(function () {})
+          .then(function () { refreshing = false; });
+      }
+
+      document.addEventListener('submit', function (e) {
+        var form = e.target;
+
+        if (form.id === 'create-form') {
+          // datetime-local has no timezone; convert to an absolute instant before sending.
+          if (dueLocal.value) document.getElementById('dueDate').value = new Date(dueLocal.value).toISOString();
+          return;
+        }
+
+        if (!form.hasAttribute('data-ajax')) return;
+        e.preventDefault();
+        if (form.dataset.confirm && !confirm(form.dataset.confirm)) return;
+
+        fetch(form.action, {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams(new FormData(form))
+        })
+          .then(function (res) {
+            if (res.status === 401) { location.href = '/login'; return; }
+            if (!res.ok) return res.json().then(function (b) { toast(b.error || 'Action failed', 'error'); });
+          })
+          .catch(function () { toast('Network error', 'error'); })
+          .then(refreshList);
+      });
+
+      // ---- Real-time notifications ----
+      // The browser sends the auth cookie (the JWT) with the WebSocket handshake.
+      var retry = 1000;
+      var hasConnectedBefore = false;
+
+      function setConn(on) {
+        connEl.className = 'conn ' + (on ? 'on' : 'off');
+        connEl.innerHTML = on ? '&#9679; live' : '&#9679; offline';
+      }
+
+      function connect() {
+        var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        var ws = new WebSocket(proto + '//' + location.host + '/ws');
+
+        ws.onopen = function () {
+          retry = 1000;
+          setConn(true);
+          // Messages sent while we were disconnected are not replayed; re-read state instead.
+          if (hasConnectedBefore) refreshList();
+          hasConnectedBefore = true;
+        };
+
+        ws.onmessage = function (ev) {
+          var msg;
+          try { msg = JSON.parse(ev.data); } catch (err) { return; }
+          if (msg.type === 'task.overdue') toast(msg.message, 'warn');
+          else if (msg.type === 'task.completed') toast(msg.message, 'ok');
+          else return;
+          refreshList();
+        };
+
+        ws.onclose = function (ev) {
+          setConn(false);
+          if (ev.code === 4401) { location.href = '/login'; return; } // token expired
+          setTimeout(connect, retry);
+          retry = Math.min(retry * 2, 30000);
+        };
+      }
+      connect();
+    })();
+  </script>
+</body>
+</html>
