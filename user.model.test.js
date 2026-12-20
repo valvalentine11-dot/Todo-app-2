@@ -3,7 +3,7 @@ const User = require('../models/User');
 
 beforeAll(async () => {
   await connectTestDB();
-  await User.init(); // build unique indexes before testing them
+  await User.init(); 
 });
 afterEach(async () => clearDB());
 afterAll(async () => closeTestDB());
