@@ -24,8 +24,7 @@ function createTask(user, overrides = {}) {
   });
 }
 
-// Opens a WebSocket and records every message it receives from the moment of
-// connection. Rejects with { status } if the handshake is refused.
+
 function openSocket(port, { headers, query = '' } = {}) {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(`ws://127.0.0.1:${port}/ws${query}`, { headers });
