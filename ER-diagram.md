@@ -44,7 +44,3 @@ erDiagram
   any state ──▶ deleted                     (soft delete, user action)
 ```
 
-For drawSQL (https://drawsql.app), recreate as two tables:
-
-- **users**: id (PK), username (unique), email (unique), password, created_at, updated_at
-- **tasks**: id (PK), title, description, status, due_date, overdue_at, completed_at, user_id (FK → users.id), created_at, updated_at
