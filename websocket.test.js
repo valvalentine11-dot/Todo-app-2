@@ -120,7 +120,7 @@ describe('WebSocket notifications', () => {
 
     expect(await waitFor(() => events(tab1.inbox, 'task.overdue')[0])).toBeTruthy();
     expect(await waitFor(() => events(tab2.inbox, 'task.overdue')[0])).toBeTruthy();
-  });
+  })
 
   it('does not queue messages for disconnected users, and state is correct on return', async () => {
     const u = await createUser('delta');
