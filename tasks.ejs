@@ -99,7 +99,6 @@
       var toasts = document.getElementById('toasts');
       var connEl = document.getElementById('conn');
 
-      // Due dates are stored as UTC ISO strings; show them in the viewer's timezone.
       function formatDates() {
         document.querySelectorAll('time.due').forEach(function (el) {
           var d = new Date(el.getAttribute('datetime'));
@@ -108,7 +107,7 @@
       }
       formatDates();
 
-      // Don't allow picking a past due date.
+    
       var dueLocal = document.getElementById('dueLocal');
       var now = new Date();
       now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
@@ -122,7 +121,7 @@
         setTimeout(function () { el.remove(); }, 6000);
       }
 
-      // Re-render the list from the server (single source of truth for task state).
+     
       var refreshing = false;
       function refreshList() {
         if (refreshing) return Promise.resolve();
