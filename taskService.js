@@ -15,7 +15,7 @@ function toPayload(task) {
   };
 }
 
-// `task.user` must be populated with { _id, username, email }.
+
 async function notifyOverdue(task) {
   const owner = task.user;
   const delivered = notifier.sendToUser(owner._id, {
@@ -38,7 +38,7 @@ async function notifyOverdue(task) {
       )}</strong> was due ${escapeHtml(due)} and is now overdue.</p>`
     });
   } catch (err) {
-    // Email problems must never break the sweep or the request.
+    
     logger.error(`Overdue email failed for task ${task._id}: ${err.message}`);
   }
 }
@@ -52,10 +52,7 @@ function notifyCompleted(task, userId) {
   });
 }
 
-// Moves pending tasks whose due date has passed to "overdue" and notifies each
-// owner exactly once. The status flip is a single atomic findOneAndUpdate, so
-// concurrent sweeps (scheduler + a page load) can never double-notify.
-// Pass a userId to sweep only that user's tasks.
+
 async function sweepOverdue(userId) {
   const now = new Date();
   const filter = { status: 'pending', dueDate: { $lt: now } };
@@ -71,7 +68,7 @@ async function sweepOverdue(userId) {
         { status: 'overdue', overdueAt: now },
         { new: true }
       ).populate('user', 'username email');
-      if (!task) continue; // someone else got it first (or it was completed meanwhile)
+      if (!task) continue; 
       flipped.push(task);
       await notifyOverdue(task);
     } catch (err) {
@@ -81,8 +78,7 @@ async function sweepOverdue(userId) {
   return flipped;
 }
 
-// pending/overdue -> completed. Returns null if the task isn't the user's or
-// isn't open (already completed / deleted).
+
 async function setCompleted(taskId, userId) {
   const task = await Task.findOneAndUpdate(
     { _id: taskId, user: userId, status: { $in: ['pending', 'overdue'] } },
@@ -93,8 +89,6 @@ async function setCompleted(taskId, userId) {
   return task;
 }
 
-// completed -> pending, or straight back to overdue if the due date has passed
-// (no second notification: the user reopened it knowingly).
 async function reopen(taskId, userId) {
   const task = await Task.findOne({ _id: taskId, user: userId, status: 'completed' });
   if (!task) return null;
