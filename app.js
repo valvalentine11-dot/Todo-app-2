@@ -9,7 +9,7 @@ const { currentUser, wantsJson } = require('./middleware/auth');
 
 const app = express();
 
-app.set('trust proxy', 1); // behind Render's proxy (needed for secure cookies)
+app.set('trust proxy', 1);
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
@@ -35,7 +35,7 @@ app.use((req, res) => {
   res.status(404).render('error', { message: 'Page not found' });
 });
 
-// Global error handler
+
 app.use((err, req, res, next) => {
   logger.error(`Unhandled error on ${req.method} ${req.originalUrl}: ${err.stack || err.message}`);
   const status = err.status || 500;
