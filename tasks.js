@@ -18,8 +18,6 @@ router.param('id', (req, res, next, id) => {
 const FILTERS = ['pending', 'overdue', 'completed'];
 
 async function renderList(req, res, { status = 200, filter = 'all', error = null } = {}) {
-  // Sweep this user's tasks first so the list is correct even if the scheduler
-  // hasn't run yet (or the server was asleep while tasks went overdue).
   await taskService.sweepOverdue(req.user.id);
 
   const query = { user: req.user.id, status: { $ne: 'deleted' } };
@@ -84,7 +82,7 @@ router.post(
   }
 );
 
-// Complete / reopen
+
 router.put('/:id/status', async (req, res, next) => {
   try {
     const { status } = req.body;
@@ -112,7 +110,7 @@ router.put('/:id/status', async (req, res, next) => {
   }
 });
 
-// Soft delete
+
 router.delete('/:id', async (req, res, next) => {
   try {
     const task = await Task.findOneAndUpdate(
